@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+frontend/.env
+backend/.env
+*.pem
+*.key
+
+# Databases (local dev)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Builds
+dist/
+build/
+coverage/
+.pytest_cache/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Mobile / Capacitor artifacts
+mobile/android/app/build/
+*.keystore
+*.jks
+*.aab
+*.apk

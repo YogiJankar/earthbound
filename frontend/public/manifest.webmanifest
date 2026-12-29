@@ -1,0 +1,20 @@
+{
+  "name": "EARTHBOUND — The World Is Your Playground",
+  "short_name": "EARTHBOUND",
+  "description": "Free-to-play real-world multiplayer exploration, discovery, adventure, and treasure hunting platform.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#030712",
+  "theme_color": "#050b18",
+  "categories": ["games", "entertainment", "travel"],
+  "icons": [
+    {
+      "src": "/assets/earthbound-emblem.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
