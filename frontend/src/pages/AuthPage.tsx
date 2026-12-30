@@ -18,7 +18,13 @@ const INTEREST_OPTIONS = [
 
 type Mode = 'login' | 'register' | 'forgot' | 'reset';
 
-export function AuthPage({ onBackToSplash }: { onBackToSplash: () => void }) {
+export function AuthPage({
+  onBackToSplash,
+  onOpenLegal,
+}: {
+  onBackToSplash: () => void;
+  onOpenLegal?: (path: '/privacy' | '/delete-account') => void;
+}) {
   const { login, register } = useAuth();
   const toast = useToast();
 
@@ -430,6 +436,26 @@ export function AuthPage({ onBackToSplash }: { onBackToSplash: () => void }) {
             <code className="font-mono text-amber-200">admin@earthbound.dev</code> /{' '}
             <code className="font-mono text-amber-200">EarthboundDev!2026</code> (disabled outside dev env).
           </div>
+
+          {onOpenLegal && (
+            <div className="mt-5 flex items-center justify-center gap-4 text-[11px] text-slate-400">
+              <button
+                type="button"
+                onClick={() => onOpenLegal('/privacy')}
+                className="hover:text-cyan-200 hover:underline"
+              >
+                Privacy Policy
+              </button>
+              <span aria-hidden="true">•</span>
+              <button
+                type="button"
+                onClick={() => onOpenLegal('/delete-account')}
+                className="hover:text-cyan-200 hover:underline"
+              >
+                Delete Account
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

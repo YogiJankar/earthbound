@@ -1,0 +1,87 @@
+name: EARTHBOUND CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    name: Backend Pytest & Security Gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run regression suites (isolated per file)
+        run: |
+          for f in tests/test_*.py; do
+            echo "=== $f ==="
+            pytest "$f" -q
+          done
+
+      - name: Verify production runtime guard rejects weak JWT secret
+        env:
+          EARTHBOUND_ENV: production
+          JWT_SECRET_KEY: dev-only-insecure-secret-change-in-production
+        run: |
+          python3 -c "
+          from app.core.config import get_settings
+          get_settings.cache_clear()
+          try:
+              get_settings().validate_runtime_security()
+              raise SystemExit('ERROR: weak secret was accepted in production!')
+          except RuntimeError:
+              print('OK: production guard rejected default JWT secret')
+          "
+
+      - name: Verify PostgreSQL URI normalization helper
+        run: |
+          python3 -c "
+          from app.db.database import normalize_database_url
+          assert normalize_database_url('postgres://u:p@h:5432/db') == 'postgresql+psycopg://u:p@h:5432/db'
+          assert normalize_database_url('postgresql://u:p@h:5432/db?sslmode=require') == 'postgresql+psycopg://u:p@h:5432/db?sslmode=require'
+          assert normalize_database_url('sqlite:///./earthbound_dev.db') == 'sqlite:///./earthbound_dev.db'
+          print('OK: database URL normalization verified')
+          "
+
+  frontend-build:
+    name: Frontend Typecheck, Build & Secret Scan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & production build
+        run: npm run build
+
+      - name: Scan frontend/src for accidental secrets
+        run: |
+          if grep -rnE "SERVICE_ROLE_KEY|JWT_SECRET|PAYMENT_KEY_SECRET|PAYMENT_WEBHOOK_SECRET|AI_API_KEY|SMTP_PASSWORD" src/; then
+            echo "ERROR: Secret identifier referenced in frontend source!"
+            exit 1
+          fi
+          echo "OK: No backend secret identifiers found in frontend/src"

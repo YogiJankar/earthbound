@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { SplashScreen } from './components/splash/SplashScreen';
@@ -13,6 +13,7 @@ const MultiplayerPage = lazy(() => import('./pages/MultiplayerPage').then((m) =>
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const BusinessPortalPage = lazy(() => import('./pages/BusinessPortalPage').then((m) => ({ default: m.BusinessPortalPage })));
 const ControlPortalPage = lazy(() => import('./pages/ControlPortalPage').then((m) => ({ default: m.ControlPortalPage })));
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 
 function RouteFallback() {
   return (
@@ -22,10 +23,44 @@ function RouteFallback() {
   );
 }
 
+function getNormalizedPath(): string {
+  const path = window.location.pathname.replace(/\/+$/, '');
+  return path || '/';
+}
+
 function EarthboundRouter() {
   const { user, loading, logout } = useAuth();
   const [entered, setEntered] = useState(false);
   const [route, setRoute] = useState<AppRoute>('dashboard');
+  const [pathname, setPathname] = useState<string>(() => getNormalizedPath());
+
+  useEffect(() => {
+    const onPopState = () => setPathname(getNormalizedPath());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigatePath = (target: '/' | '/privacy' | '/delete-account', openAuth = false) => {
+    if (window.location.pathname !== target) {
+      window.history.pushState({}, '', target);
+    }
+    setPathname(target);
+    if (openAuth) {
+      setEntered(true);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (pathname === '/privacy' || pathname === '/delete-account') {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <LegalPage
+          view={pathname === '/privacy' ? 'privacy' : 'delete-account'}
+          onNavigatePath={navigatePath}
+        />
+      </Suspense>
+    );
+  }
 
   if (loading) {
     return (
@@ -46,7 +81,7 @@ function EarthboundRouter() {
     if (!entered) {
       return <SplashScreen onEnter={() => setEntered(true)} />;
     }
-    return <AuthPage onBackToSplash={() => setEntered(false)} />;
+    return <AuthPage onBackToSplash={() => setEntered(false)} onOpenLegal={(path) => navigatePath(path)} />;
   }
 
   return (

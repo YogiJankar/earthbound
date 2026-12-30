@@ -19,7 +19,7 @@
 
 ## 2. Store Listing Copy
 
-### App Title *(23 / 30 chars)*
+### App Title *(24 / 30 chars)*
 `EARTHBOUND: Explore City`
 
 ### Short Description *(79 / 80 chars)*
