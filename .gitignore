@@ -32,6 +32,10 @@ coverage/
 Thumbs.db
 
 # Mobile / Capacitor artifacts
+mobile/node_modules/
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/local.properties
 mobile/android/app/build/
 *.keystore
 *.jks
