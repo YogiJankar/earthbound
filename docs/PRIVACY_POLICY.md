@@ -26,3 +26,14 @@ All commercial campaign reports are aggregated and anonymized (impressions, star
 
 ## 5. Children's Privacy & Safety
 Before public launch, confirm age-gate handling and parental consent requirements applicable in India and any target launch jurisdiction. All sponsored placements must be clearly labelled `SPONSORED` and age-appropriate.
+
+## 6. Android App Permissions
+- `INTERNET`: Connects to the EARTHBOUND API and map tiles.
+- `ACCESS_COARSE_LOCATION` / `ACCESS_FINE_LOCATION` *(foreground only)*: Used solely while the app is open when you check nearby missions or validate mission proximity. **Background location (`ACCESS_BACKGROUND_LOCATION`) is not requested or used.**
+
+## 7. Grievance Officer & Data Requests *(Replace Before Publishing)*
+- **Data Fiduciary / Operator:** `[Legal Entity Name]`
+- **Grievance Officer (India DPDP Act):** `[Name & Designation]`
+- **Privacy & Deletion Email:** `privacy@[your-domain.com]`
+- **Registered Address:** `[City, State, India]`
+
