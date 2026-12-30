@@ -31,9 +31,9 @@ Before public launch, confirm age-gate handling and parental consent requirement
 - `INTERNET`: Connects to the EARTHBOUND API and map tiles.
 - `ACCESS_COARSE_LOCATION` / `ACCESS_FINE_LOCATION` *(foreground only)*: Used solely while the app is open when you check nearby missions or validate mission proximity. **Background location (`ACCESS_BACKGROUND_LOCATION`) is not requested or used.**
 
-## 7. Grievance Officer & Data Requests *(Replace Before Publishing)*
-- **Data Fiduciary / Operator:** `[Legal Entity Name]`
-- **Grievance Officer (India DPDP Act):** `[Name & Designation]`
-- **Privacy & Deletion Email:** `privacy@[your-domain.com]`
-- **Registered Address:** `[City, State, India]`
+## 7. Grievance Officer & Data Requests *(Update When Company Is Registered / Review With Legal Counsel)*
+- **Data Fiduciary / Operator:** Yogesh Jankar
+- **Grievance Officer (India DPDP Act):** Yogesh Jankar, Founder & Grievance Officer
+- **Privacy & Deletion Email:** yogeshjankar17@gmail.com
+- **Location:** Mumbai, Maharashtra, India 401107
 

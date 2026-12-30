@@ -185,10 +185,10 @@ export function LegalPage({ view, onNavigatePath }: LegalPageProps) {
 
             <section className="space-y-1.5 text-sm leading-relaxed text-slate-300 border-t border-sky-300/15 pt-5">
               <h2 className="font-display text-lg font-semibold text-white">7. Grievance Officer &amp; Contact</h2>
-              <p>Operator: <span className="text-slate-300">{import.meta.env.VITE_LEGAL_ENTITY_NAME || '[Legal Entity Name]'}</span></p>
-              <p>Grievance Officer (India DPDP Act): <span className="text-slate-300">{import.meta.env.VITE_GRIEVANCE_OFFICER || '[Name & Designation]'}</span></p>
-              <p>Privacy &amp; Deletion Requests: <code className="font-mono text-cyan-200">{import.meta.env.VITE_PRIVACY_EMAIL || 'privacy@[your-domain.com]'}</code></p>
-              <p>Registered Address: <span className="text-slate-300">{import.meta.env.VITE_LEGAL_ADDRESS || '[City, State, India]'}</span></p>
+              <p>Operator: <span className="text-slate-300">{import.meta.env.VITE_LEGAL_ENTITY_NAME || 'Yogesh Jankar'}</span></p>
+              <p>Grievance Officer (India DPDP Act): <span className="text-slate-300">{import.meta.env.VITE_GRIEVANCE_OFFICER || 'Yogesh Jankar, Founder & Grievance Officer'}</span></p>
+              <p>Privacy &amp; Deletion Requests: <code className="font-mono text-cyan-200">{import.meta.env.VITE_PRIVACY_EMAIL || 'yogeshjankar17@gmail.com'}</code></p>
+              <p>Location: <span className="text-slate-300">{import.meta.env.VITE_LEGAL_ADDRESS || 'Mumbai, Maharashtra, India 401107'}</span></p>
             </section>
           </article>
         ) : (
@@ -299,7 +299,7 @@ export function LegalPage({ view, onNavigatePath }: LegalPageProps) {
                     Sign in to delete account
                   </Button>
                   <span className="text-xs text-slate-400">
-                    Can&apos;t sign in? Email <code className="font-mono text-cyan-200">{import.meta.env.VITE_PRIVACY_EMAIL || 'privacy@[your-domain.com]'}</code> from your registered email address.
+                    Can&apos;t sign in? Email <code className="font-mono text-cyan-200">{import.meta.env.VITE_PRIVACY_EMAIL || 'yogeshjankar17@gmail.com'}</code> from your registered email address.
                   </span>
                 </div>
               </div>
