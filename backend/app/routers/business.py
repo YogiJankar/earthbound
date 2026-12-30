@@ -8,12 +8,19 @@ import secrets
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import ADMIN_ROLES, get_current_user
 from app.db.database import get_db
+from app.services.payment_provider import (
+    create_razorpay_order,
+    is_razorpay_configured,
+    verify_razorpay_signature,
+    verify_razorpay_webhook_signature,
+)
 from app.db.models import (
     AdvertiserApplication,
     Agency,
@@ -482,3 +489,221 @@ def list_my_invoices(user: User = Depends(get_current_user), db: Session = Depen
             }
         )
     return out
+
+
+# ---------------- OPTIONAL RAZORPAY INTEGRATION BOUNDARY ----------------
+class RazorpayVerifyRequest(BaseModel):
+    razorpay_order_id: str = Field(min_length=4, max_length=120)
+    razorpay_payment_id: str = Field(min_length=4, max_length=120)
+    razorpay_signature: str = Field(min_length=16, max_length=256)
+
+
+@router.get("/integrations/status")
+def payment_integration_status():
+    settings = get_settings()
+    configured = is_razorpay_configured(
+        settings.payment_provider,
+        settings.payment_key_id,
+        settings.payment_key_secret,
+    )
+    return {
+        "payment_provider": settings.payment_provider,
+        "payment_mode": settings.payment_mode,
+        "razorpay_configured": configured,
+        "sandbox_available": True,
+    }
+
+
+@router.post("/campaigns/{campaign_id}/razorpay/order")
+def create_campaign_razorpay_order(
+    campaign_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    if not is_razorpay_configured(settings.payment_provider, settings.payment_key_id, settings.payment_key_secret):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Razorpay is not configured on this server (set PAYMENT_PROVIDER=razorpay, PAYMENT_KEY_ID, PAYMENT_KEY_SECRET).",
+        )
+    c = db.query(Campaign).filter(Campaign.id == campaign_id).first()
+    if not c:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found.")
+    _assert_campaign_access(user, c)
+    if c.status != "approved_awaiting_payment":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Campaign must be approved by an administrator before creating a payment order.",
+        )
+
+    subtotal = c.budget_inr
+    gst = round(subtotal * GST_RATE)
+    total = subtotal + gst
+    receipt = f"eb-{c.id[:8]}-{secrets.token_hex(3)}"
+    is_sandbox = settings.payment_mode.lower() != "live"
+
+    order = create_razorpay_order(
+        key_id=settings.payment_key_id,
+        key_secret=settings.payment_key_secret,
+        amount_inr=total,
+        receipt=receipt,
+        notes={"campaign_id": c.id, "brand_name": c.brand_name[:40]},
+    )
+
+    payment = Payment(
+        campaign_id=c.id,
+        owner_user_id=user.id,
+        provider="razorpay",
+        provider_ref=order["order_id"],
+        amount_inr=total,
+        is_sandbox=is_sandbox,
+        status="created",
+    )
+    db.add(payment)
+    db.add(
+        AuditLog(
+            actor_user_id=user.id,
+            action="campaign.razorpay_order_created",
+            resource_type="campaign",
+            resource_id=c.id,
+            metadata_json={"order_id": order["order_id"], "total_inr": total, "sandbox": is_sandbox},
+        )
+    )
+    db.commit()
+
+    return {
+        "key_id": settings.payment_key_id,
+        "order_id": order["order_id"],
+        "amount_paise": order["amount_paise"],
+        "currency": order["currency"],
+        "subtotal_inr": subtotal,
+        "tax_gst_inr": gst,
+        "total_inr": total,
+        "is_sandbox": is_sandbox,
+    }
+
+
+@router.post("/campaigns/{campaign_id}/razorpay/verify")
+def verify_campaign_razorpay_payment(
+    campaign_id: str,
+    payload: RazorpayVerifyRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    if not is_razorpay_configured(settings.payment_provider, settings.payment_key_id, settings.payment_key_secret):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Razorpay is not configured on this server.",
+        )
+
+    c = db.query(Campaign).filter(Campaign.id == campaign_id).first()
+    if not c:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found.")
+    _assert_campaign_access(user, c)
+
+    payment = (
+        db.query(Payment)
+        .filter(
+            Payment.campaign_id == c.id,
+            Payment.provider == "razorpay",
+            Payment.provider_ref == payload.razorpay_order_id,
+        )
+        .first()
+    )
+    if not payment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Matching Razorpay order not found.")
+    if payment.status == "paid":
+        return {"message": "Payment already verified.", "campaign": _serialize_campaign(db, c)}
+
+    valid = verify_razorpay_signature(
+        order_id=payload.razorpay_order_id,
+        payment_id=payload.razorpay_payment_id,
+        signature=payload.razorpay_signature,
+        key_secret=settings.payment_key_secret,
+    )
+    if not valid:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid Razorpay payment signature.")
+
+    subtotal = c.budget_inr
+    gst = round(subtotal * GST_RATE)
+    total = subtotal + gst
+    commission = round(subtotal * (c.commission_rate_pct / 100.0))
+
+    payment.status = "paid"
+    inv_num = f"EB-INV-{datetime.now(timezone.utc).year}-{secrets.token_hex(3).upper()}"
+    invoice = Invoice(
+        campaign_id=c.id,
+        payment_id=payment.id,
+        owner_user_id=user.id,
+        invoice_number=inv_num,
+        subtotal_inr=subtotal,
+        tax_gst_inr=gst,
+        commission_inr=commission,
+        total_inr=total,
+        is_sandbox=payment.is_sandbox,
+        status="paid",
+    )
+    db.add(invoice)
+    c.status = "active"
+    c.spend_inr = subtotal
+    db.add(
+        AuditLog(
+            actor_user_id=user.id,
+            action="campaign.razorpay_verified_activated",
+            resource_type="campaign",
+            resource_id=c.id,
+            metadata_json={
+                "order_id": payload.razorpay_order_id,
+                "payment_id": payload.razorpay_payment_id,
+                "invoice_number": inv_num,
+                "sandbox": payment.is_sandbox,
+            },
+        )
+    )
+    db.commit()
+    return {
+        "message": "Payment verified. Campaign is now active!",
+        "campaign": _serialize_campaign(db, c),
+        "invoice": {
+            "invoice_number": inv_num,
+            "subtotal_inr": subtotal,
+            "tax_gst_inr": gst,
+            "commission_inr": commission,
+            "total_inr": total,
+            "is_sandbox": payment.is_sandbox,
+        },
+    }
+
+
+@router.post("/webhooks/razorpay")
+async def razorpay_webhook(
+    request: Request,
+    x_razorpay_signature: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    if not settings.payment_webhook_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Razorpay webhook secret is not configured.",
+        )
+    raw_body = await request.body()
+    if not verify_razorpay_webhook_signature(
+        raw_body=raw_body,
+        signature=x_razorpay_signature or "",
+        webhook_secret=settings.payment_webhook_secret,
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid webhook signature.")
+
+    db.add(
+        AuditLog(
+            actor_user_id=None,
+            action="payment.razorpay_webhook_verified",
+            resource_type="webhook",
+            resource_id="razorpay",
+            metadata_json={"bytes": len(raw_body)},
+        )
+    )
+    db.commit()
+    return {"received": True}

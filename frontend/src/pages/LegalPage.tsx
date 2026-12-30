@@ -47,38 +47,38 @@ export function LegalPage({ view, onNavigatePath }: LegalPageProps) {
   return (
     <div className="min-h-[100dvh] bg-[#030712] text-slate-200 flex flex-col">
       <header className="sticky top-0 z-20 border-b border-sky-300/15 bg-[#050b18]/90 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-4xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           <button
             type="button"
             onClick={() => onNavigatePath('/')}
-            className="flex items-center gap-2.5 text-left group"
+            className="flex items-center gap-2 text-left group shrink-0 min-w-0"
           >
             <img
               src="/icons/icon-192.png"
               alt="EARTHBOUND"
-              className="w-8 h-8 rounded-lg border border-cyan-300/40"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-cyan-300/40 shrink-0"
             />
-            <span className="font-display font-bold tracking-[0.18em] text-sm text-white group-hover:text-cyan-200 transition-colors">
+            <span className="font-display font-bold tracking-[0.08em] sm:tracking-[0.18em] text-xs sm:text-sm text-white group-hover:text-cyan-200 transition-colors whitespace-nowrap">
               EARTHBOUND
             </span>
           </button>
 
-          <nav aria-label="Legal navigation" className="flex items-center gap-2 text-xs">
+          <nav aria-label="Legal navigation" className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs shrink-0">
             <button
               type="button"
               onClick={() => onNavigatePath('/privacy')}
-              className={`px-3 py-1.5 rounded-lg border transition-colors ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap ${
                 view === 'privacy'
                   ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-100'
                   : 'border-sky-300/15 text-slate-300 hover:text-white'
               }`}
             >
-              Privacy Policy
+              Privacy
             </button>
             <button
               type="button"
               onClick={() => onNavigatePath('/delete-account')}
-              className={`px-3 py-1.5 rounded-lg border transition-colors ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap ${
                 view === 'delete-account'
                   ? 'border-rose-300/60 bg-rose-500/15 text-rose-100'
                   : 'border-sky-300/15 text-slate-300 hover:text-white'
@@ -185,10 +185,10 @@ export function LegalPage({ view, onNavigatePath }: LegalPageProps) {
 
             <section className="space-y-1.5 text-sm leading-relaxed text-slate-300 border-t border-sky-300/15 pt-5">
               <h2 className="font-display text-lg font-semibold text-white">7. Grievance Officer &amp; Contact</h2>
-              <p>Operator: <span className="text-slate-400">[Legal Entity Name]</span></p>
-              <p>Grievance Officer (India DPDP Act): <span className="text-slate-400">[Name &amp; Designation]</span></p>
-              <p>Privacy &amp; Deletion Requests: <code className="font-mono text-cyan-200">privacy@[your-domain.com]</code></p>
-              <p>Registered Address: <span className="text-slate-400">[City, State, India]</span></p>
+              <p>Operator: <span className="text-slate-300">{import.meta.env.VITE_LEGAL_ENTITY_NAME || '[Legal Entity Name]'}</span></p>
+              <p>Grievance Officer (India DPDP Act): <span className="text-slate-300">{import.meta.env.VITE_GRIEVANCE_OFFICER || '[Name & Designation]'}</span></p>
+              <p>Privacy &amp; Deletion Requests: <code className="font-mono text-cyan-200">{import.meta.env.VITE_PRIVACY_EMAIL || 'privacy@[your-domain.com]'}</code></p>
+              <p>Registered Address: <span className="text-slate-300">{import.meta.env.VITE_LEGAL_ADDRESS || '[City, State, India]'}</span></p>
             </section>
           </article>
         ) : (
@@ -299,7 +299,7 @@ export function LegalPage({ view, onNavigatePath }: LegalPageProps) {
                     Sign in to delete account
                   </Button>
                   <span className="text-xs text-slate-400">
-                    Can&apos;t sign in? Email <code className="font-mono text-cyan-200">privacy@[your-domain.com]</code> from your registered email address.
+                    Can&apos;t sign in? Email <code className="font-mono text-cyan-200">{import.meta.env.VITE_PRIVACY_EMAIL || 'privacy@[your-domain.com]'}</code> from your registered email address.
                   </span>
                 </div>
               </div>

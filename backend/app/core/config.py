@@ -38,9 +38,13 @@ class Settings(BaseSettings):
     google_oauth_client_id: str = ""
     ai_provider: str = "disabled"
     ai_api_key: str = ""
+    ai_model: str = ""
+    ai_timeout_seconds: float = 20.0
     payment_provider: str = "disabled"
     payment_mode: str = "sandbox"
     payment_key_id: str = ""
+    payment_key_secret: str = ""
+    payment_webhook_secret: str = ""
     smtp_host: str = ""
 
     @property
